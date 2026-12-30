@@ -1,0 +1,67 @@
+name: AB Notepad Windows Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Windows runner scaffolding
+        shell: pwsh
+        run: |
+          $savedPubspec = Join-Path $env:RUNNER_TEMP "ab-notepad-pubspec.yaml"
+          $savedMain = Join-Path $env:RUNNER_TEMP "ab-notepad-main.dart"
+          Copy-Item pubspec.yaml $savedPubspec
+          Copy-Item lib/main.dart $savedMain
+          flutter create --platforms=windows --project-name ab_notepad --org com.abnotepad .
+          Copy-Item $savedPubspec pubspec.yaml -Force
+          Copy-Item $savedMain lib/main.dart -Force
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Format check
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Static analysis
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Build Windows release
+        run: flutter build windows --release
+
+      - name: Package complete Windows release
+        shell: pwsh
+        run: |
+          $release = "build/windows/x64/runner/Release"
+          if (!(Test-Path "$release/ab_notepad.exe")) {
+            throw "Expected executable was not found."
+          }
+          Compress-Archive -Path "$release/*" -DestinationPath "AB-Notepad-Windows-x64.zip" -Force
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AB-Notepad-Windows-Release
+          path: AB-Notepad-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14
