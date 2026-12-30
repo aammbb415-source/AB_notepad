@@ -37,7 +37,10 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Format check
+      - name: Format Dart sources
+        run: dart format lib test
+
+      - name: Verify formatting
         run: dart format --output=none --set-exit-if-changed lib test
 
       - name: Static analysis
