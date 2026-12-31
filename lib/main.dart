@@ -17,7 +17,9 @@ Future<void> main() async {
   } else if (Platform.isAndroid) {
     databaseFactory = mobile_sqlite.databaseFactory;
   } else {
-    throw UnsupportedError('AB Notepad currently supports Windows and Android.');
+    throw UnsupportedError(
+      'AB Notepad currently supports Windows and Android.',
+    );
   }
 
   final database = await DatabaseInitializer.open();
