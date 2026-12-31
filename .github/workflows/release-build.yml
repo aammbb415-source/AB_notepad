@@ -1,0 +1,156 @@
+name: AB Notepad Release Builds
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ab-notepad-release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Windows x64
+            os: windows-latest
+            target: windows
+          - platform: Android APKs
+            os: ubuntu-latest
+            target: android
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Java
+        if: matrix.target == 'android'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: zulu
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Flutter stable
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: '3.50.4'
+          cache: true
+
+      - name: Generate native platform files
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp pubspec.yaml "$RUNNER_TEMP/pubspec.yaml"
+          cp lib/main.dart "$RUNNER_TEMP/main.dart"
+          cp analysis_options.yaml "$RUNNER_TEMP/analysis_options.yaml"
+          flutter create --platforms=${{ matrix.target }} --project-name ab_notepad --org com.abnotepad --no-pub .
+          cp "$RUNNER_TEMP/pubspec.yaml" pubspec.yaml
+          cp "$RUNNER_TEMP/main.dart" lib/main.dart
+          cp "$RUNNER_TEMP/analysis_options.yaml" analysis_options.yaml
+          rm -f test/widget_test.dart
+          if [[ "${{ matrix.target }}" == "windows" ]]; then
+            test -f windows/CMakeLists.txt
+            test -f windows/runner/main.cpp
+          else
+            test -f android/gradlew
+            test -f android/app/build.gradle.kts -o -f android/app/build.gradle
+          fi
+
+      - name: Resolve Dart dependencies
+        run: flutter pub get
+
+      - name: Format Dart source
+        run: dart format lib test
+
+      - name: Analyze Dart source
+        run: flutter analyze --fatal-infos
+
+      - name: Run automated tests
+        run: flutter test --reporter expanded
+
+      - name: Build Windows x64 release
+        if: matrix.target == 'windows'
+        run: flutter build windows --release
+
+      - name: Validate Windows release
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: |
+          $release = "build/windows/x64/runner/Release"
+          $required = @(
+            "$release/ab_notepad.exe",
+            "$release/flutter_windows.dll",
+            "$release/data/app.so",
+            "$release/data/icudtl.dat"
+          )
+          foreach ($file in $required) {
+            if (!(Test-Path $file -PathType Leaf) -or (Get-Item $file).Length -le 0) {
+              throw "Missing or empty release file: $file"
+            }
+          }
+          $stream = [System.IO.File]::OpenRead("$release/ab_notepad.exe")
+          try {
+            $reader = [System.IO.BinaryReader]::new($stream)
+            $stream.Position = 0x3C
+            $peOffset = $reader.ReadInt32()
+            $stream.Position = $peOffset
+            $signature = $reader.ReadBytes(4)
+            $machine = $reader.ReadUInt16()
+            if ([System.Text.Encoding]::ASCII.GetString($signature) -ne "PE`0`0" -or $machine -ne 0x8664) {
+              throw "Output is not a valid Windows x64 executable."
+            }
+          } finally {
+            $stream.Dispose()
+          }
+          "Product: AB Notepad`nPlatform: Windows x64`nCommit: ${{ github.sha }}`nFlutter: $(flutter --version | Select-Object -First 1)" |
+            Set-Content "$release/BUILD-INFO.txt" -Encoding UTF8
+
+      - name: Build Android release APKs
+        if: matrix.target == 'android'
+        run: flutter build apk --release --split-per-abi
+
+      - name: Validate Android APKs
+        if: matrix.target == 'android'
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(build/app/outputs/flutter-apk/app-*-release.apk)
+          test "${#apks[@]}" -gt 0
+          for apk in "${apks[@]}"; do
+            test -s "$apk"
+            unzip -t "$apk"
+          done
+
+      - name: Upload Windows x64 release
+        if: matrix.target == 'windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: AB-Notepad-Windows-x64
+          path: build/windows/x64/runner/Release/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
+
+      - name: Upload Android APKs
+        if: matrix.target == 'android'
+        uses: actions/upload-artifact@v4
+        with:
+          name: AB-Notepad-Android-APKs
+          path: build/app/outputs/flutter-apk/app-*-release.apk
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
