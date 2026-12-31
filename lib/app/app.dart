@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../features/notes/domain/note.dart';
 import '../features/notes/domain/note_repository.dart';
@@ -156,9 +156,7 @@ class _WorkspaceState extends State<Workspace> {
 
   String dateLabel(DateTime value) {
     final d = value.toLocal();
-    return d.year.toString() + '/' +
-        d.month.toString().padLeft(2, '0') + '/' +
-        d.day.toString().padLeft(2, '0');
+    return '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';
   }
 
   @override
@@ -284,7 +282,7 @@ class _WorkspaceState extends State<Workspace> {
                       itemBuilder: (_, i) => noteTile(notes[i]),
                     ),
         ),
-        Text(notes.length.toString() + ' notes', style: const TextStyle(color: muted, fontSize: 10)),
+        Text('${notes.length} notes', style: const TextStyle(color: muted, fontSize: 10)),
       ]),
     );
   }
@@ -351,7 +349,7 @@ class _WorkspaceState extends State<Workspace> {
           decoration: const InputDecoration(hintText: 'Untitled note', hintStyle: TextStyle(color: Color(0xFF555B62)), border: InputBorder.none, contentPadding: EdgeInsets.zero),
         ),
         const SizedBox(height: 10),
-        Text('LAST UPDATED  ' + dateLabel(note.updatedAt), style: const TextStyle(color: Color(0xFF747A82), fontSize: 9, letterSpacing: 1.1)),
+        Text('LAST UPDATED  ${dateLabel(note.updatedAt)}', style: const TextStyle(color: Color(0xFF747A82), fontSize: 9, letterSpacing: 1.1)),
         const SizedBox(height: 22),
         Container(height: 1, color: Colors.white.withValues(alpha: 0.07)),
         const SizedBox(height: 18),
