@@ -42,7 +42,30 @@ jobs:
       - name: Run automated tests
         run: flutter test --reporter expanded
 
+  prepare-windows-icon:
+    name: Prepare Windows app icon
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Generate Windows icon on Linux
+        run: |
+          python -m pip install --disable-pip-version-check pillow cairosvg
+          python tools/generate_icons.py
+          test -s build/branding/app_icon.ico
+
+      - name: Upload Windows icon
+        uses: actions/upload-artifact@v4
+        with:
+          name: AB-Notepad-Windows-Icon
+          path: build/branding/app_icon.ico
+          if-no-files-found: error
+          retention-days: 1
+
   build:
+    needs: prepare-windows-icon
     name: Build ${{ matrix.platform }}
     strategy:
       fail-fast: false
@@ -89,15 +112,31 @@ jobs:
           fi
 
       - name: Generate and apply AB Notepad app icons
+        if: matrix.target == 'windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p windows/runner/resources
+
+      - name: Download prebuilt Windows icon
+        if: matrix.target == 'windows'
+        uses: actions/download-artifact@v4
+        with:
+          name: AB-Notepad-Windows-Icon
+          path: build/branding
+
+      - name: Apply Windows icon
+        if: matrix.target == 'windows'
+        shell: bash
+        run: cp build/branding/app_icon.ico windows/runner/resources/app_icon.ico
+
+      - name: Generate Android app icons
+        if: matrix.target == 'android'
         shell: bash
         run: |
           set -euo pipefail
           python -m pip install --disable-pip-version-check pillow cairosvg
           python tools/generate_icons.py
-          if [[ "${{ matrix.target }}" == "windows" ]]; then
-            mkdir -p windows/runner/resources
-            cp build/branding/app_icon.ico windows/runner/resources/app_icon.ico
-          fi
 
       - name: Set up Java
         if: matrix.target == 'android'
