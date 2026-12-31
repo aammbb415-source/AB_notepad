@@ -1,5 +1,5 @@
 name: ab_notepad
-description: A lightweight modular desktop note-taking application.
+description: A lightweight note-taking application.
 publish_to: "none"
 version: 0.1.0+1
 
@@ -12,6 +12,8 @@ dependencies:
   material_ui: ^1.14.0
   path: ^1.9.1
   path_provider: ^2.1.5
+  sqflite: ^2.4.2
+  sqflite_common: ^2.5.6
   sqflite_common_ffi: ^2.3.6
 
 dev_dependencies:
