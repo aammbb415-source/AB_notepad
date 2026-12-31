@@ -15,3 +15,15 @@ for density, size in {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}
     folder = android / f"mipmap-{density}"
     folder.mkdir(parents=True, exist_ok=True)
     image.resize((size,size), Image.Resampling.LANCZOS).save(folder / "ic_launcher.png", optimize=True)
+
+manifest = android / "AndroidManifest.xml"
+if manifest.exists():
+    content = manifest.read_text(encoding="utf-8")
+    content = content.replace('android:label="ab_notepad"', 'android:label="AB Notepad"')
+    manifest.write_text(content, encoding="utf-8")
+
+windows_main = root / "windows" / "runner" / "main.cpp"
+if windows_main.exists():
+    content = windows_main.read_text(encoding="utf-8")
+    content = content.replace('L"ab_notepad"', 'L"AB Notepad"')
+    windows_main.write_text(content, encoding="utf-8")
