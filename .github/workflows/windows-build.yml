@@ -62,7 +62,7 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get
 
-      # Validation gate: every check below must pass before compilation starts.
+      # Validation gate: no compilation step runs unless every validation passes.
       - name: Validate Dart formatting
         run: dart format --output=none --set-exit-if-changed lib test
 
@@ -75,32 +75,82 @@ jobs:
       - name: Build Windows release
         run: flutter build windows --release
 
-      - name: Validate release output
+      - name: Validate Windows release package
         shell: pwsh
         run: |
           $release = "build/windows/x64/runner/Release"
-          $required = @(
+          $requiredFiles = @(
             "$release/ab_notepad.exe",
             "$release/flutter_windows.dll",
-            "$release/data/flutter_assets"
+            "$release/dartjni.dll",
+            "$release/sqlite3.dll",
+            "$release/data/app.so",
+            "$release/data/icudtl.dat",
+            "$release/data/flutter_assets/AssetManifest.bin",
+            "$release/data/flutter_assets/FontManifest.json"
           )
 
-          foreach ($item in $required) {
-            if (!(Test-Path $item)) {
-              throw "Required release output is missing: $item"
+          foreach ($file in $requiredFiles) {
+            if (!(Test-Path $file -PathType Leaf)) {
+              throw "Required Windows runtime file is missing: $file"
+            }
+            if ((Get-Item $file).Length -le 0) {
+              throw "Required Windows runtime file is empty: $file"
             }
           }
 
-      - name: Package complete Windows release
-        shell: pwsh
-        run: |
-          $release = "build/windows/x64/runner/Release"
-          Compress-Archive -Path "$release/*" -DestinationPath "AB-Notepad-Windows-x64.zip" -Force
+          if (!(Test-Path "$release/data/flutter_assets" -PathType Container)) {
+            throw "Flutter assets directory is missing."
+          }
 
-      - name: Upload Windows artifact
+          # Confirm the executable is a valid 64-bit Windows PE file.
+          $stream = [System.IO.File]::OpenRead("$release/ab_notepad.exe")
+          try {
+            $reader = [System.IO.BinaryReader]::new($stream)
+            $stream.Position = 0x3C
+            $peOffset = $reader.ReadInt32()
+            $stream.Position = $peOffset
+            $signature = $reader.ReadBytes(4)
+            $machine = $reader.ReadUInt16()
+
+            if ([System.Text.Encoding]::ASCII.GetString($signature) -ne "PE`0`0") {
+              throw "The generated EXE does not have a valid PE signature."
+            }
+            if ($machine -ne 0x8664) {
+              throw ("Expected x64 executable (0x8664), found machine type 0x{0:X4}." -f $machine)
+            }
+          }
+          finally {
+            $stream.Dispose()
+          }
+
+          # Include traceable build metadata and hashes in the downloadable package.
+          $flutterVersion = (flutter --version | Select-Object -First 1)
+          $buildInfo = @(
+            "Product: AB Notepad",
+            "Platform: Windows x64",
+            "Commit: ${{ github.sha }}",
+            "Workflow run: ${{ github.run_id }}",
+            "Flutter: $flutterVersion"
+          )
+          Set-Content -Path "$release/BUILD-INFO.txt" -Value $buildInfo -Encoding UTF8
+
+          $hashLines = Get-ChildItem $release -Recurse -File |
+            Where-Object { $_.Name -ne "SHA256SUMS.txt" } |
+            Sort-Object FullName |
+            ForEach-Object {
+              $relative = $_.FullName.Substring((Resolve-Path $release).Path.Length + 1)
+              $hash = (Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash
+              "$hash  $relative"
+            }
+          Set-Content -Path "$release/SHA256SUMS.txt" -Value $hashLines -Encoding UTF8
+
+      # Upload the release directory itself. GitHub creates the artifact ZIP,
+      # so uploading a pre-zipped file here would create an unnecessary nested ZIP.
+      - name: Upload Windows x64 release artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AB-Notepad-Windows-Release
-          path: AB-Notepad-Windows-x64.zip
+          name: AB-Notepad-Windows-x64
+          path: build/windows/x64/runner/Release/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
