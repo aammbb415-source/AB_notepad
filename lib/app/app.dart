@@ -397,23 +397,64 @@ class _WorkspaceState extends State<Workspace> {
     return Padding(
       padding: EdgeInsets.fromLTRB(compact ? 16 : 40, compact ? 12 : 25, compact ? 16 : 40, compact ? 12 : 22),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const Icon(Icons.description_outlined, color: gold, size: 17),
-          const SizedBox(width: 8),
-          const Text('NOTE EDITOR', style: TextStyle(color: muted, fontSize: 10, letterSpacing: 1.5)),
-          const Spacer(),
-          IconButton(tooltip: 'Favorite', onPressed: favorite, icon: Icon(note.isFavorite ? Icons.star_rounded : Icons.star_outline_rounded, color: note.isFavorite ? gold : muted)),
-          IconButton(tooltip: 'Archive', onPressed: archive, icon: const Icon(Icons.archive_outlined, color: muted, size: 19)),
-          IconButton(tooltip: 'Move to trash', onPressed: trash, icon: const Icon(Icons.delete_outline_rounded, color: muted, size: 19)),
-          const SizedBox(width: 8),
-          FilledButton.icon(onPressed: saving ? null : save, icon: const Icon(Icons.check, size: 16), label: Text(saving ? 'Saving' : 'Save')),
-        ]),
-        const SizedBox(height: 34),
+        if (compact)
+          Row(children: [
+            const Icon(Icons.description_outlined, color: gold, size: 17),
+            const SizedBox(width: 8),
+            const Expanded(
+              child: Text('NOTE EDITOR', overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: muted, fontSize: 10, letterSpacing: 1.5)),
+            ),
+            IconButton(
+              tooltip: 'Favorite',
+              visualDensity: VisualDensity.compact,
+              onPressed: favorite,
+              icon: Icon(note.isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
+                  color: note.isFavorite ? gold : muted),
+            ),
+            PopupMenuButton<String>(
+              tooltip: 'More actions',
+              onSelected: (value) {
+                if (value == 'archive') archive();
+                if (value == 'trash') trash();
+              },
+              itemBuilder: (context) => const [
+                PopupMenuItem(value: 'archive', child: Text('Archive')),
+                PopupMenuItem(value: 'trash', child: Text('Move to trash')),
+              ],
+              icon: const Icon(Icons.more_vert, color: muted),
+            ),
+            const SizedBox(width: 2),
+            FilledButton(
+              onPressed: saving ? null : save,
+              child: Text(saving ? 'Saving' : 'Save'),
+            ),
+          ])
+        else
+          Row(children: [
+            const Icon(Icons.description_outlined, color: gold, size: 17),
+            const SizedBox(width: 8),
+            const Text('NOTE EDITOR',
+                style: TextStyle(color: muted, fontSize: 10, letterSpacing: 1.5)),
+            const Spacer(),
+            IconButton(tooltip: 'Favorite', onPressed: favorite,
+                icon: Icon(note.isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
+                    color: note.isFavorite ? gold : muted)),
+            IconButton(tooltip: 'Archive', onPressed: archive,
+                icon: const Icon(Icons.archive_outlined, color: muted, size: 19)),
+            IconButton(tooltip: 'Move to trash', onPressed: trash,
+                icon: const Icon(Icons.delete_outline_rounded, color: muted, size: 19)),
+            const SizedBox(width: 8),
+            FilledButton.icon(onPressed: saving ? null : save,
+                icon: const Icon(Icons.check, size: 16),
+                label: Text(saving ? 'Saving' : 'Save')),
+          ]),
+        SizedBox(height: compact ? 18 : 34),
         TextField(
           controller: title,
           minLines: 1,
           maxLines: 2,
-          style: const TextStyle(color: ink, fontSize: 29, fontWeight: FontWeight.w700),
+          style: TextStyle(color: ink, fontSize: compact ? 25 : 29, fontWeight: FontWeight.w700),
           decoration: const InputDecoration(hintText: 'Untitled note', hintStyle: TextStyle(color: Color(0xFF555B62)), border: InputBorder.none, contentPadding: EdgeInsets.zero),
         ),
         const SizedBox(height: 10),
@@ -434,7 +475,14 @@ class _WorkspaceState extends State<Workspace> {
         const Row(children: [
           Icon(Icons.lock_outline, color: Color(0xFF666B72), size: 14),
           SizedBox(width: 7),
-          Text('Your notes are stored locally on this device', style: TextStyle(color: Color(0xFF666B72), fontSize: 10)),
+          Expanded(
+            child: Text(
+              'Your notes are stored locally on this device',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: Color(0xFF666B72), fontSize: 10),
+            ),
+          ),
         ]),
       ]),
     );
