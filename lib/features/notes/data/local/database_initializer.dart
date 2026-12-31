@@ -6,13 +6,11 @@ class DatabaseInitializer {
   static const _databaseName = 'ab_notepad.db';
   static const _databaseVersion = 1;
 
-  static Future<Database> open() async {
+  static Future<Database> open(DatabaseFactory factory) async {
     final directory = await getApplicationSupportDirectory();
     await directory.create(recursive: true);
-    final path = p.join(directory.path, _databaseName);
-
-    return databaseFactory.openDatabase(
-      path,
+    return factory.openDatabase(
+      p.join(directory.path, _databaseName),
       options: OpenDatabaseOptions(
         version: _databaseVersion,
         onCreate: (database, version) async {
