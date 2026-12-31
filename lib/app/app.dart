@@ -47,7 +47,7 @@ class _WorkspaceState extends State<Workspace> {
   Note? selected;
   NoteView view = NoteView.all;
   bool loading = true;
-  bool saving = false;
+  bool saving = false;\n  bool mobileEditorOpen = false;
 
   @override
   void initState() {
@@ -89,6 +89,7 @@ class _WorkspaceState extends State<Workspace> {
   void choose(Note note) {
     setState(() {
       selected = note;
+      mobileEditorOpen = true;
       title.text = note.title;
       body.text = note.content;
     });
@@ -108,6 +109,7 @@ class _WorkspaceState extends State<Workspace> {
     setState(() {
       view = NoteView.all;
       selected = note;
+      mobileEditorOpen = true;
       title.clear();
       body.clear();
     });
@@ -160,17 +162,82 @@ class _WorkspaceState extends State<Workspace> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 720) return mobileWorkspace();
+          return Scaffold(
+            body: SafeArea(
+              child: Row(children: [
+                sidebar(),
+                const VerticalDivider(width: 1, color: Color(0xFF292C30)),
+                SizedBox(width: 320, child: noteList()),
+                const VerticalDivider(width: 1, color: Color(0xFF292C30)),
+                Expanded(child: editor()),
+              ]),
+            ),
+          );
+        },
+      );
+
+  Widget mobileWorkspace() => Scaffold(
         body: SafeArea(
-          child: Row(children: [
-            sidebar(),
-            const VerticalDivider(width: 1, color: Color(0xFF292C30)),
-            SizedBox(width: 320, child: noteList()),
-            const VerticalDivider(width: 1, color: Color(0xFF292C30)),
-            Expanded(child: editor()),
+          child: Column(children: [
+            if (mobileEditorOpen)
+              Container(
+                height: 54,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: const BoxDecoration(
+                  color: side,
+                  border: Border(bottom: BorderSide(color: Color(0xFF292C30))),
+                ),
+                child: Row(children: [
+                  IconButton(
+                    tooltip: 'Back to notes',
+                    onPressed: () => setState(() => mobileEditorOpen = false),
+                    icon: const Icon(Icons.arrow_back_rounded, color: ink),
+                  ),
+                  const SizedBox(width: 4),
+                  const Text('AB NOTEPAD', style: TextStyle(
+                    color: ink, fontWeight: FontWeight.w800, letterSpacing: 1.1,
+                  )),
+                ]),
+              ),
+            Expanded(child: mobileEditorOpen ? editor(compact: true) : noteList()),
+            if (!mobileEditorOpen)
+              Container(
+                height: 62,
+                decoration: const BoxDecoration(
+                  color: side,
+                  border: Border(top: BorderSide(color: Color(0xFF292C30))),
+                ),
+                child: Row(children: [
+                  mobileNavItem(Icons.notes_rounded, 'Notes', NoteView.all),
+                  mobileNavItem(Icons.star_outline_rounded, 'Favorites', NoteView.favorites),
+                  mobileNavItem(Icons.archive_outlined, 'Archived', NoteView.archived),
+                ]),
+              ),
           ]),
         ),
       );
+
+  Widget mobileNavItem(IconData icon, String label, NoteView target) {
+    final active = view == target;
+    return Expanded(
+      child: InkWell(
+        onTap: () {
+          setState(() => view = target);
+          refresh();
+        },
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(icon, size: 20, color: active ? gold : muted),
+          const SizedBox(height: 3),
+          Text(label, style: TextStyle(
+            color: active ? gold : muted, fontSize: 10,
+          )),
+        ]),
+      ),
+    );
+  }
 
   Widget sidebar() => Container(
         width: 220,
@@ -315,7 +382,7 @@ class _WorkspaceState extends State<Workspace> {
     );
   }
 
-  Widget editor() {
+  Widget editor({bool compact = false}) {
     final note = selected;
     if (note == null) {
       return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -327,7 +394,7 @@ class _WorkspaceState extends State<Workspace> {
       ]));
     }
     return Padding(
-      padding: const EdgeInsets.fromLTRB(40, 25, 40, 22),
+      padding: EdgeInsets.fromLTRB(compact ? 16 : 40, compact ? 12 : 25, compact ? 16 : 40, compact ? 12 : 22),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           const Icon(Icons.description_outlined, color: gold, size: 17),
