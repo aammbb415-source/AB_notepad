@@ -81,7 +81,7 @@ class SqliteNoteRepository implements NoteRepository {
       whereArgs: [note.id],
     );
     if (changed == 0) {
-      throw StateError('Cannot update missing note: ' + note.id);
+      throw StateError('Cannot update missing note: ${note.id}');
     }
   }
 
