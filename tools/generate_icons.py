@@ -1,5 +1,5 @@
 from pathlib import Path
-import cairosvg
+import subprocess
 from PIL import Image
 
 root = Path(__file__).resolve().parents[1]
@@ -7,7 +7,9 @@ source = root / "assets" / "branding" / "ab_notepad.svg"
 out = root / "build" / "branding"
 out.mkdir(parents=True, exist_ok=True)
 png = out / "ab_notepad.png"
-cairosvg.svg2png(url=str(source), write_to=str(png), output_width=1024, output_height=1024)
+
+# resvg ships prebuilt native binaries for Windows and Linux, avoiding Cairo DLLs.
+subprocess.run(["node", str(root / "tools" / "render_icon.mjs"), str(source), str(png)], check=True)
 image = Image.open(png).convert("RGBA")
 image.save(out / "app_icon.ico", sizes=[(256,256),(128,128),(64,64),(48,48),(32,32),(16,16)])
 android = root / "android" / "app" / "src" / "main" / "res"
