@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#242424"/><stop offset="1" stop-color="#050505"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0a5"/><stop offset=".38" stop-color="#e8ae36"/><stop offset=".72" stop-color="#9b6515"/><stop offset="1" stop-color="#ffdf78"/></linearGradient>
+ <linearGradient id="page" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#252525"/><stop offset="1" stop-color="#080808"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="18"/></filter>
+</defs>
+<rect x="34" y="34" width="956" height="956" rx="178" fill="#000" opacity=".75" filter="url(#shadow)"/>
+<rect x="38" y="38" width="948" height="948" rx="172" fill="url(#bg)" stroke="url(#gold)" stroke-width="24"/>
+<rect x="190" y="142" width="640" height="700" rx="62" fill="#000" opacity=".5"/>
+<rect x="164" y="116" width="650" height="710" rx="60" fill="url(#page)" stroke="#6d6d6d" stroke-width="10" transform="rotate(-7 489 471)"/>
+<g fill="none" stroke="url(#gold)" stroke-width="28" stroke-linecap="round">
+ <path d="M177 210 C95 205 94 300 177 297"/><path d="M165 310 C82 305 83 400 166 397"/>
+ <path d="M153 410 C70 405 71 500 154 497"/><path d="M141 510 C58 505 59 600 142 597"/>
+ <path d="M129 610 C46 605 47 700 130 697"/>
+</g>
+<text x="485" y="535" text-anchor="middle" font-family="Georgia,serif" font-size="270" font-weight="bold" fill="url(#gold)" stroke="#5b390c" stroke-width="5">AB</text>
+<g transform="rotate(31 700 600)">
+ <rect x="667" y="315" width="74" height="510" rx="35" fill="#080808" stroke="url(#gold)" stroke-width="13"/>
+ <rect x="679" y="340" width="50" height="300" rx="20" fill="#252525"/>
+ <path d="M667 795 L704 910 L741 795Z" fill="url(#gold)" stroke="#6f470e" stroke-width="8"/>
+ <path d="M667 315 Q704 245 741 315 L741 360 L667 360Z" fill="url(#gold)" stroke="#6f470e" stroke-width="8"/>
+ <rect x="667" y="650" width="74" height="34" fill="url(#gold)"/>
+</g>
+</svg>

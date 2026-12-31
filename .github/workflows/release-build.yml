@@ -88,6 +88,17 @@ jobs:
             test -f android/app/build.gradle.kts -o -f android/app/build.gradle
           fi
 
+      - name: Generate and apply AB Notepad app icons
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check pillow cairosvg
+          python tools/generate_icons.py
+          if [[ "${{ matrix.target }}" == "windows" ]]; then
+            mkdir -p windows/runner/resources
+            cp build/branding/app_icon.ico windows/runner/resources/app_icon.ico
+          fi
+
       - name: Set up Java
         if: matrix.target == 'android'
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
