@@ -136,7 +136,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m pip install --disable-pip-version-check pillow cairosvg
+          npm install --no-save --no-audit --no-fund @resvg/resvg-js
+          python -m pip install --disable-pip-version-check pillow
           python tools/generate_icons.py
 
       - name: Set up Java
