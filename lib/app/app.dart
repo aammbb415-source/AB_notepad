@@ -47,7 +47,8 @@ class _WorkspaceState extends State<Workspace> {
   Note? selected;
   NoteView view = NoteView.all;
   bool loading = true;
-  bool saving = false;\n  bool mobileEditorOpen = false;
+  bool saving = false;
+  bool mobileEditorOpen = false;
 
   @override
   void initState() {
